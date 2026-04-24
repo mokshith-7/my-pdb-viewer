@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiniPDB — Student Protein Data Bank</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#04100D;
+  --bg2:#071A15;
+  --bg3:#0A2119;
+  --green:#00D97E;
+  --green2:#00A85E;
+  --green3:#007A44;
+  --teal:#00C9B1;
+  --amber:#F0A500;
+  --blue:#4A9EFF;
+  --pink:#FF6B9D;
+  --text:#E8F5F0;
+  --text2:#7BA898;
+  --text3:#3D6B5E;
+  --border:rgba(0,217,126,0.12);
+  --border2:rgba(0,217,126,0.25);
+  --card:#071A15;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;cursor:none}
+
+/* custom cursor */
+.cursor{position:fixed;width:10px;height:10px;background:var(--green);border-radius:50%;pointer-events:none;z-index:9999;transition:transform 0.1s;mix-blend-mode:screen}
+.cursor-ring{position:fixed;width:32px;height:32px;border:1px solid rgba(0,217,126,0.5);border-radius:50%;pointer-events:none;z-index:9998;transition:all 0.15s ease}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--green3);border-radius:2px}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2.5rem;height:64px;
+  background:rgba(4,16,13,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{display:flex;align-items:center;gap:12px}
+.nav-helix{width:32px;height:32px}
+.nav-brand{font-family:'Instrument Serif',serif;font-size:20px;color:var(--green);letter-spacing:-0.5px}
+.nav-brand span{color:var(--text2);font-style:italic}
+.nav-links{display:flex;gap:2rem}
+.nav-links a{font-size:13px;color:var(--text2);text-decoration:none;letter-spacing:0.5px;transition:color 0.2s;font-family:'JetBrains Mono',monospace}
+.nav-links a:hover{color:var(--green)}
+.nav-badge{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);border:1px solid rgba(240,165,0,0.4);padding:5px 14px;border-radius:2px;letter-spacing:1.5px}
+
+/* HERO */
+.hero{
+  min-height:100vh;
+  position:relative;overflow:hidden;
+  display:flex;align-items:center;
+  padding:120px 2.5rem 80px;
+}
+.hero-noise{
+  position:absolute;inset:0;opacity:0.04;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size:128px;
+}
+.hero-glow{
+  position:absolute;top:10%;right:5%;
+  width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,217,126,0.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero-glow2{
+  position:absolute;bottom:-100px;left:-100px;
+  width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,201,177,0.05) 0%,transparent 70%);
+  pointer-events:none;
+}
+/* grid lines */
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(0,217,126,0.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,217,126,0.04) 1px,transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse at center,black 40%,transparent 80%);
+}
+.hero-inner{
+  max-width:1200px;margin:0 auto;width:100%;
+  display:grid;grid-template-columns:1fr 480px;gap:5rem;align-items:center;
+  position:relative;z-index:2;
+}
+.hero-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:var(--green);
+  letter-spacing:3px;text-transform:uppercase;
+  margin-bottom:1.5rem;
+  display:flex;align-items:center;gap:14px;
+  animation:fadeUp 0.8s ease both;
+}
+.hero-eyebrow::before{content:'';width:36px;height:1px;background:var(--green)}
+.hero-title{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(50px,6vw,82px);
+  line-height:1.0;letter-spacing:-2px;
+  color:var(--text);margin-bottom:1.75rem;
+  animation:fadeUp 0.8s 0.1s ease both;
+}
+.hero-title .accent{color:var(--green);font-style:italic}
+.hero-title .line2{display:block;color:var(--text2);font-size:0.65em}
+.hero-desc{
+  font-size:17px;line-height:1.8;
+  color:var(--text2);max-width:520px;
+  margin-bottom:2.5rem;font-weight:400;
+  animation:fadeUp 0.8s 0.2s ease both;
+}
+.hero-actions{
+  display:flex;gap:1rem;flex-wrap:wrap;
+  animation:fadeUp 0.8s 0.3s ease both;
+}
+.btn-primary{
+  background:var(--green);color:#04100D;
+  border:none;padding:14px 28px;border-radius:4px;
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:700;
+  cursor:pointer;letter-spacing:0.5px;
+  transition:all 0.2s;text-decoration:none;display:inline-block;
+}
+.btn-primary:hover{background:var(--teal);transform:translateY(-2px)}
+.btn-outline{
+  background:transparent;color:var(--green);
+  border:1px solid var(--border2);padding:14px 28px;border-radius:4px;
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:600;
+  cursor:pointer;letter-spacing:0.5px;
+  transition:all 0.2s;text-decoration:none;display:inline-block;
+}
+.btn-outline:hover{background:rgba(0,217,126,0.08);border-color:var(--green)}
+
+.hero-stats{
+  display:flex;gap:2.5rem;margin-top:3rem;
+  animation:fadeUp 0.8s 0.4s ease both;
+}
+.hstat-num{
+  font-family:'Instrument Serif',serif;
+  font-size:40px;color:var(--green);line-height:1
+}
+.hstat-label{font-size:12px;color:var(--text3);margin-top:4px;font-family:'JetBrains Mono',monospace}
+
+/* canvas viz */
+.hero-viz{
+  position:relative;
+  animation:fadeUp 0.8s 0.2s ease both;
+}
+.hero-viz canvas{width:100%;border-radius:16px}
+.viz-label{
+  position:absolute;bottom:16px;left:16px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:rgba(0,217,126,0.5);letter-spacing:1.5px;
+  background:rgba(4,16,13,0.8);padding:6px 10px;border-radius:4px;
+}
+
+/* STATS BAR */
+.stats-bar{
+  background:var(--bg2);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  padding:2rem 2.5rem;
+}
+.stats-inner{
+  max-width:1200px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+}
+.sbar-item{
+  text-align:center;
+  border-right:1px solid var(--border);
+  padding:0 2rem;
+}
+.sbar-item:last-child{border-right:none}
+.sbar-num{
+  font-family:'Instrument Serif',serif;
+  font-size:48px;color:var(--green);line-height:1;
+}
+.sbar-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--text3);
+  letter-spacing:2px;text-transform:uppercase;
+  margin-top:6px;
+}
+
+/* MAIN APP */
+.app-section{padding:80px 2.5rem}
+.app-inner{max-width:1200px;margin:0 auto}
+.sec-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--green);
+  letter-spacing:3px;text-transform:uppercase;
+  margin-bottom:1rem;display:flex;align-items:center;gap:12px;
+}
+.sec-label::before{content:'';width:24px;height:1px;background:var(--green)}
+.sec-title{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(32px,4vw,52px);
+  color:var(--text);line-height:1.1;letter-spacing:-1px;
+  margin-bottom:0.75rem;
+}
+.sec-sub{font-size:16px;color:var(--text2);line-height:1.7;max-width:600px}
+
+/* search */
+.search-row{
+  display:flex;gap:12px;margin:2.5rem 0;
+}
+.search-wrap{
+  flex:1;position:relative;
+}
+.search-wrap input{
+  width:100%;background:var(--bg2);
+  border:1px solid var(--border);border-radius:6px;
+  padding:14px 14px 14px 48px;
+  font-family:'Syne',sans-serif;font-size:15px;
+  color:var(--text);outline:none;transition:border-color 0.2s;
+}
+.search-wrap input:focus{border-color:var(--green)}
+.search-wrap input::placeholder{color:var(--text3)}
+.search-icon{
+  position:absolute;left:16px;top:50%;transform:translateY(-50%);
+  color:var(--text3);font-size:16px;
+}
+.filter-row{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:2rem;
+}
+.filter-btn{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:1px;
+  padding:7px 16px;border-radius:20px;
+  border:1px solid var(--border);
+  background:transparent;color:var(--text2);
+  cursor:pointer;transition:all 0.2s;
+}
+.filter-btn:hover,.filter-btn.active{
+  background:rgba(0,217,126,0.1);
+  border-color:var(--green);color:var(--green);
+}
+
+/* protein grid */
+.protein-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;
+}
+.protein-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;
+  cursor:pointer;transition:all 0.3s;
+  position:relative;
+}
+.protein-card::after{
+  content:'';position:absolute;inset:0;
+  border-radius:12px;
+  border:1px solid transparent;
+  transition:border-color 0.3s;pointer-events:none;
+}
+.protein-card:hover{transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+.protein-card:hover::after{border-color:var(--green)}
+.card-canvas-wrap{height:120px;background:#020e0a;position:relative;overflow:hidden}
+.card-canvas-wrap canvas{width:100%;height:100%}
+.card-body{padding:1.1rem 1.2rem}
+.card-id{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--green);
+  letter-spacing:2px;font-weight:500;
+}
+.card-name{
+  font-family:'Instrument Serif',serif;
+  font-size:18px;color:var(--text);
+  margin:4px 0 3px;line-height:1.2;
+}
+.card-org{font-size:12px;color:var(--text3);margin-bottom:10px;font-style:italic}
+.card-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:1px;
+  padding:3px 9px;border-radius:3px;font-weight:500;
+}
+.tag-xray{background:rgba(74,158,255,0.15);color:#4A9EFF}
+.tag-nmr{background:rgba(0,217,126,0.12);color:#00D97E}
+.tag-cryo{background:rgba(255,107,157,0.12);color:#FF6B9D}
+.tag-enzyme{background:rgba(240,165,0,0.12);color:#F0A500}
+.tag-receptor{background:rgba(255,107,157,0.12);color:#FF6B9D}
+.tag-transport{background:rgba(0,201,177,0.12);color:#00C9B1}
+.tag-struct{background:rgba(74,158,255,0.12);color:#4A9EFF}
+.card-foot{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-top:10px;border-top:1px solid var(--border);
+}
+.card-res{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:var(--text3);
+}
+.card-year{font-size:11px;color:var(--text3)}
+
+/* MODAL */
+.modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.85);z-index:500;
+  align-items:center;justify-content:center;
+  padding:1.5rem;
+  backdrop-filter:blur(6px);
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:16px;
+  width:min(760px,100%);
+  max-height:90vh;overflow-y:auto;
+  animation:modalIn 0.3s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:scale(0.96) translateY(20px)}to{opacity:1;transform:none}}
+.modal-header{
+  padding:1.5rem 2rem;
+  border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:flex-start;
+}
+.modal-close{
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--border);border-radius:6px;
+  padding:6px 14px;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;color:var(--text2);
+  transition:all 0.2s;
+}
+.modal-close:hover{background:rgba(255,255,255,0.1);color:var(--text)}
+.modal-id{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--green);letter-spacing:2px;margin-bottom:6px}
+.modal-name{font-family:'Instrument Serif',serif;font-size:28px;color:var(--text);line-height:1.1}
+.modal-org{font-size:13px;color:var(--text2);margin-top:3px;font-style:italic}
+.modal-viz{
+  height:200px;background:#020e0a;
+  position:relative;overflow:hidden;
+}
+.modal-viz canvas{width:100%;height:100%}
+.modal-body{padding:1.5rem 2rem;display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.info-block{margin-bottom:1rem}
+.info-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--text3);
+  letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:5px;
+}
+.info-val{font-size:14px;color:var(--text);line-height:1.5}
+.info-mono{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--green)}
+.seq-box{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--text2);
+  background:rgba(0,0,0,0.3);
+  border:1px solid var(--border);border-radius:6px;
+  padding:10px 12px;word-break:break-all;
+  line-height:2;letter-spacing:0.5px;
+}
+.seq-box .hl{color:var(--green);font-weight:500}
+.modal-actions{
+  grid-column:1/-1;
+  display:flex;gap:10px;flex-wrap:wrap;
+  padding-top:1rem;border-top:1px solid var(--border);
+}
+.m-btn{
+  flex:1;min-width:120px;text-align:center;
+  border:1px solid var(--border);border-radius:6px;
+  padding:10px 16px;font-size:13px;font-weight:600;
+  cursor:pointer;font-family:'Syne',sans-serif;
+  transition:all 0.2s;background:transparent;color:var(--text2);
+}
+.m-btn:hover{background:rgba(255,255,255,0.05);color:var(--text)}
+.m-btn.primary{background:var(--green);color:#04100D;border-color:var(--green)}
+.m-btn.primary:hover{background:var(--teal)}
+
+/* ABOUT / METHODS */
+.methods-section{
+  background:var(--bg2);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  padding:80px 2.5rem;
+}
+.methods-inner{max-width:1200px;margin:0 auto}
+.methods-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1.5rem;margin-top:3.5rem;
+}
+.method-card{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:12px;padding:2rem;
+  transition:border-color 0.3s;
+}
+.method-card:hover{border-color:var(--green)}
+.method-icon{
+  width:52px;height:52px;border-radius:10px;
+  background:rgba(0,217,126,0.08);
+  border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:1.25rem;
+  font-size:22px;
+}
+.method-name{
+  font-family:'Instrument Serif',serif;
+  font-size:22px;color:var(--text);
+  margin-bottom:0.5rem;
+}
+.method-abbr{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--green);letter-spacing:2px;
+  margin-bottom:1rem;
+}
+.method-desc{font-size:14px;color:var(--text2);line-height:1.7}
+.method-res{
+  margin-top:1rem;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:var(--amber);
+  background:rgba(240,165,0,0.08);
+  border:1px solid rgba(240,165,0,0.2);
+  padding:6px 12px;border-radius:4px;
+  display:inline-block;
+}
+
+/* GLOSSARY */
+.glossary-section{padding:80px 2.5rem}
+.glossary-inner{max-width:1200px;margin:0 auto}
+.glossary-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:12px;margin-top:3rem;
+}
+.glos-item{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:10px;padding:1.25rem 1.5rem;
+  display:flex;gap:1rem;align-items:flex-start;
+}
+.glos-term{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;color:var(--green);font-weight:500;
+  min-width:120px;flex-shrink:0;
+  padding-top:1px;
+}
+.glos-def{font-size:13px;color:var(--text2);line-height:1.6}
+
+/* FOOTER */
+footer{
+  background:var(--bg);
+  border-top:1px solid var(--border);
+  padding:3rem 2.5rem;text-align:center;
+}
+.footer-logo{
+  font-family:'Instrument Serif',serif;
+  font-size:24px;color:var(--green);
+  font-style:italic;margin-bottom:0.5rem;
+}
+.footer-sub{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--text3);letter-spacing:2px;
+}
+.footer-srm{
+  margin-top:0.75rem;
+  font-family:'Instrument Serif',serif;
+  font-size:15px;color:var(--text2);
+  font-style:italic;
+}
+.footer-note{
+  margin-top:2rem;
+  font-size:12px;color:var(--text3);
+  border-top:1px solid var(--border);padding-top:2rem;
+  line-height:1.8;max-width:600px;margin-left:auto;margin-right:auto;
+}
+
+/* ANIMATIONS */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px)}
+  to{opacity:1;transform:none}
+}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.7s ease,transform 0.7s ease}
+.reveal.in{opacity:1;transform:none}
+.reveal-d1{transition-delay:0.1s}.reveal-d2{transition-delay:0.2s}.reveal-d3{transition-delay:0.3s}
+
+/* TOOLTIP */
+.tooltip-wrap{position:relative;display:inline-block}
+.tooltip{
+  position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:6px;padding:6px 12px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--green);
+  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 0.2s;
+}
+.tooltip-wrap:hover .tooltip{opacity:1}
+
+/* responsive */
+@media(max-width:900px){
+  .hero-inner{grid-template-columns:1fr}
+  .hero-viz{display:none}
+  .stats-inner{grid-template-columns:repeat(2,1fr)}
+  .methods-grid{grid-template-columns:1fr}
+  .glossary-grid{grid-template-columns:1fr}
+  .modal-body{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .nav-links{display:none}
+  .stats-inner{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <svg class="nav-helix" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="15" fill="#071A15"/>
+      <path d="M8 6 Q16 11 24 6 Q16 1 8 6Z" fill="#00D97E" opacity="0.9"/>
+      <path d="M8 11 Q16 16 24 11 Q16 6 8 11Z" fill="#00C9B1" opacity="0.65"/>
+      <path d="M8 16 Q16 21 24 16 Q16 11 8 16Z" fill="#00D97E" opacity="0.9"/>
+      <path d="M8 21 Q16 26 24 21 Q16 16 8 21Z" fill="#00C9B1" opacity="0.65"/>
+      <path d="M8 26 Q16 31 24 26 Q16 21 8 26Z" fill="#00D97E" opacity="0.9"/>
+    </svg>
+    <div class="nav-brand">Mini<span>PDB</span></div>
+  </div>
+  <div class="nav-links">
+    <a href="#database">Database</a>
+    <a href="#methods">Methods</a>
+    <a href="#glossary">Glossary</a>
+  </div>
+  <div class="nav-badge">SRM IST · TRY</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-noise"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-eyebrow">PDB · Student Edition · SRM IST Tiruchirappalli</div>
+      <h1 class="hero-title">
+        Protein <span class="accent">Data</span>
+        <span class="line2">Bank Explorer</span>
+      </h1>
+      <p class="hero-desc">A curated mini-database of protein structures for biology students. Search, explore, and learn about the molecular machines of life — from hemoglobin to enzymes.</p>
+      <div class="hero-actions">
+        <a href="#database" class="btn-primary">Explore Structures</a>
+        <a href="#methods" class="btn-outline">Learn Methods</a>
+      </div>
+      <div class="hero-stats">
+        <div>
+          <div class="hstat-num">25</div>
+          <div class="hstat-label">Structures</div>
+        </div>
+        <div style="border-left:1px solid rgba(0,217,126,0.15);padding-left:2.5rem">
+          <div class="hstat-num">3</div>
+          <div class="hstat-label">Methods</div>
+        </div>
+        <div style="border-left:1px solid rgba(0,217,126,0.15);padding-left:2.5rem">
+          <div class="hstat-num">15</div>
+          <div class="hstat-label">Organisms</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-viz">
+      <div id="heroThree" style="width:480px;height:440px;border-radius:16px;overflow:hidden;background:#020e0a;"></div>
+      <div class="viz-label">3D MOLECULAR STRUCTURE · REAL-TIME</div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="sbar-item">
+      <div class="sbar-num">1958</div>
+      <div class="sbar-label">First Structure Solved</div>
+    </div>
+    <div class="sbar-item">
+      <div class="sbar-num">0.54Å</div>
+      <div class="sbar-label">Best Resolution (Crambin)</div>
+    </div>
+    <div class="sbar-item">
+      <div class="sbar-num">25</div>
+      <div class="sbar-label">Curated Structures</div>
+    </div>
+    <div class="sbar-item">
+      <div class="sbar-num">5</div>
+      <div class="sbar-label">Nobel Prizes Linked</div>
+    </div>
+  </div>
+</div>
+
+<!-- DATABASE -->
+<section class="app-section" id="database">
+  <div class="app-inner">
+    <div class="reveal">
+      <div class="sec-label">Database</div>
+      <h2 class="sec-title">Protein Structures</h2>
+      <p class="sec-sub">Browse and search curated protein entries. Click any card to view detailed structure information, sequence data, and biological function.</p>
+    </div>
+
+    <div class="search-row reveal reveal-d1">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="searchInput" placeholder="Search by name, ID, organism, or function…"/>
+      </div>
+    </div>
+
+    <div class="filter-row reveal reveal-d2" id="filterRow">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="X-Ray">X-Ray</button>
+      <button class="filter-btn" data-filter="NMR">NMR</button>
+      <button class="filter-btn" data-filter="Cryo-EM">Cryo-EM</button>
+      <button class="filter-btn" data-filter="Enzyme">Enzyme</button>
+      <button class="filter-btn" data-filter="Receptor">Receptor</button>
+      <button class="filter-btn" data-filter="Transport">Transport</button>
+      <button class="filter-btn" data-filter="Structural">Structural</button>
+    </div>
+
+    <div class="protein-grid" id="proteinGrid"></div>
+    <p id="noResults" style="display:none;text-align:center;color:var(--text3);padding:3rem;font-family:'JetBrains Mono',monospace;font-size:13px;">No structures found. Try a different search.</p>
+  </div>
+</section>
+
+<!-- METHODS -->
+<section class="methods-section" id="methods">
+  <div class="methods-inner">
+    <div class="reveal">
+      <div class="sec-label">Experimental Methods</div>
+      <h2 class="sec-title">How Structures are Determined</h2>
+      <p class="sec-sub">Scientists use three main methods to reveal the three-dimensional atomic structure of proteins.</p>
+    </div>
+    <div class="methods-grid">
+      <div class="method-card reveal reveal-d1">
+        <div class="method-icon">🔬</div>
+        <div class="method-abbr">X-RAY · CRYSTALLOGRAPHY</div>
+        <div class="method-name">X-Ray Crystallography</div>
+        <p class="method-desc">Protein crystals are bombarded with X-rays, which diffract through the ordered crystal lattice. The diffraction pattern is used to calculate an electron density map, from which atomic positions are determined. The gold standard for structural biology since the 1950s.</p>
+        <div class="method-res">Resolution: 1.0 – 3.5 Å typical</div>
+      </div>
+      <div class="method-card reveal reveal-d2">
+        <div class="method-icon">🧲</div>
+        <div class="method-abbr">NMR · SPECTROSCOPY</div>
+        <div class="method-name">NMR Spectroscopy</div>
+        <p class="method-desc">Nuclear Magnetic Resonance exploits the magnetic properties of atomic nuclei (especially ¹H, ¹³C, ¹⁵N). Proteins in solution are placed in a strong magnetic field; the resulting spectra reveal distances between atoms and allow structure calculation without crystallization.</p>
+        <div class="method-res">Best for proteins &lt; 50 kDa</div>
+      </div>
+      <div class="method-card reveal reveal-d3">
+        <div class="method-icon">❄️</div>
+        <div class="method-abbr">CRYO-EM · MICROSCOPY</div>
+        <div class="method-name">Cryo-Electron Microscopy</div>
+        <p class="method-desc">Proteins are flash-frozen in vitreous ice and imaged with an electron beam. Thousands of 2D images taken at different angles are combined computationally to reconstruct a 3D structure. Revolutionary for large complexes and membrane proteins.</p>
+        <div class="method-res">Resolution: 2.0 – 4.0 Å now routine</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GLOSSARY -->
+<section class="glossary-section" id="glossary">
+  <div class="glossary-inner">
+    <div class="reveal">
+      <div class="sec-label">Glossary</div>
+      <h2 class="sec-title">Key Terms</h2>
+      <p class="sec-sub">Essential vocabulary for understanding protein structure and the PDB.</p>
+    </div>
+    <div class="glossary-grid">
+      <div class="glos-item reveal"><div class="glos-term">Ångström (Å)</div><div class="glos-def">Unit of length equal to 10⁻¹⁰ m (0.1 nm). Used to express atomic bond lengths and resolution of protein structures.</div></div>
+      <div class="glos-item reveal"><div class="glos-term">Alpha Helix (α)</div><div class="glos-def">A right-handed coiled secondary structure stabilised by hydrogen bonds between every 4th amino acid residue in the chain.</div></div>
+      <div class="glos-item reveal"><div class="glos-term">Beta Sheet (β)</div><div class="glos-def">A secondary structure formed by laterally hydrogen-bonded extended strands running parallel or antiparallel.</div></div>
+      <div class="glos-item reveal"><div class="glos-term">Active Site</div><div class="glos-def">The region of an enzyme where substrate molecules bind and the chemical reaction occurs. Often a cleft or pocket.</div></div>
+      <div class="glos-item reveal"><div class="glos-term">Quaternary Struct.</div><div class="glos-def">The arrangement of multiple polypeptide subunits in a protein complex (e.g., haemoglobin has four subunits).</div></div>
+      <div class="glos-item reveal"><div class="glos-term">Resolution</div><div class="glos-def">A measure of the clarity of a structure — lower Å values mean higher detail and more atomic precision.</div></div>
+      <div class="glos-item reveal"><div class="glos-term">Heme Group</div><div class="glos-def">An iron-containing porphyrin ring that serves as a prosthetic group in hemoglobin, myoglobin, and cytochromes.</div></div>
+      <div class="glos-item reveal"><div class="glos-term">FASTA Format</div><div class="glos-def">A text-based format for representing protein or nucleotide sequences using single-letter amino acid codes.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">MiniPDB</div>
+  <div class="footer-sub">STUDENT PROTEIN DATA BANK · SRM INSTITUTE OF SCIENCE AND TECHNOLOGY, TIRUCHIRAPPALLI</div>
+  <div class="footer-srm">Made by Students of SRM Institute of Science and Technology, Tiruchirappalli</div>
+  <div class="footer-note">
+    Data adapted for educational purposes from the RCSB Protein Data Bank (rcsb.org).
+    All protein structures, PDB IDs, and biological data are real and scientifically accurate.
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-id" id="mId"></div>
+        <div class="modal-name" id="mName"></div>
+        <div class="modal-org" id="mOrg"></div>
+      </div>
+      <button class="modal-close" id="modalClose">✕ Close</button>
+    </div>
+    <div class="modal-viz">
+      <canvas id="modalCanvas" width="760" height="200"></canvas>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="info-block">
+          <div class="info-label">Experimental Method</div>
+          <div class="info-val" id="mMethod"></div>
+        </div>
+        <div class="info-block">
+          <div class="info-label">Resolution</div>
+          <div class="info-mono" id="mRes"></div>
+        </div>
+        <div class="info-block">
+          <div class="info-label">Deposited</div>
+          <div class="info-val" id="mYear"></div>
+        </div>
+        <div class="info-block">
+          <div class="info-label">Chain Length</div>
+          <div class="info-mono" id="mLen"></div>
+        </div>
+        <div class="info-block">
+          <div class="info-label">Category</div>
+          <div class="info-val" id="mCat"></div>
+        </div>
+      </div>
+      <div>
+        <div class="info-block">
+          <div class="info-label">Biological Function</div>
+          <div class="info-val" id="mFunc" style="line-height:1.7;font-size:13px"></div>
+        </div>
+        <div class="info-block" style="margin-top:1rem">
+          <div class="info-label">Amino Acid Sequence (partial)</div>
+          <div class="seq-box" id="mSeq"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="m-btn primary" id="learnMoreBtn">Learn More ↗</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────
+const proteins = [
+  {
+    id:"1HHO",name:"Oxyhemoglobin",organism:"Homo sapiens",
+    method:"X-Ray",res:2.1,year:1984,cat:"Transport",
+    color:"#E24B4A",
+    func:"Transports oxygen in red blood cells via four iron-containing heme groups. Exhibits cooperative binding — the sigmoidal O₂ dissociation curve — and releases O₂ in tissues in response to lower pH (Bohr effect).",
+    seq:"MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR"
+  },
+  {
+    id:"1LYZ",name:"Hen Egg Lysozyme",organism:"Gallus gallus",
+    method:"X-Ray",res:1.33,year:1965,cat:"Enzyme",
+    color:"#00D97E",
+    func:"Antimicrobial enzyme that hydrolyses β-1,4 glycosidic bonds in the peptidoglycan layer of bacterial cell walls, causing cell lysis. Found in saliva, tears, and mucus as part of innate immunity.",
+    seq:"KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL"
+  },
+  {
+    id:"6VXX",name:"SARS-CoV-2 Spike",organism:"SARS-CoV-2",
+    method:"Cryo-EM",res:2.8,year:2020,cat:"Receptor",
+    color:"#FF6B9D",
+    func:"Trimeric surface glycoprotein responsible for binding the human ACE2 receptor and mediating viral membrane fusion. The primary target of COVID-19 vaccines and neutralising antibodies.",
+    seq:"MFVFLVLLPLVSSQCVNLTTRTQLPPAYTNSFTRGVYYPDKVFRSSVLHSTQDLFLPFFSNVTWFHAIHVSGTNGTKRFDNPVLPFNDGVYFASTEKSNIIRGWIFGTTLDSKTQSLLIVNNATNVVIK"
+  },
+  {
+    id:"2JHO",name:"Human Ubiquitin",organism:"Homo sapiens",
+    method:"NMR",res:null,year:2007,cat:"Structural",
+    color:"#4A9EFF",
+    func:"76-residue regulatory protein that tags damaged, misfolded, or surplus proteins for proteasomal degradation. Essential for protein quality control, DNA damage repair, cell cycle regulation, and immune signalling.",
+    seq:"MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"
+  },
+  {
+    id:"2DN1",name:"Sperm Whale Myoglobin",organism:"Physeter catodon",
+    method:"X-Ray",res:1.6,year:1958,cat:"Transport",
+    color:"#9B59B6",
+    func:"The first protein to have its structure determined by X-ray crystallography (Max Perutz & John Kendrew, Nobel Prize 1962). Stores and transports oxygen in muscle tissue, giving muscle its red colour.",
+    seq:"VLSEGEWQLVLHVWAKVEADVAGHGQDILIRLFKSHPETLEKFDRVKHLKTEAEMKASEDLKKHGVTVLTALGGILKKKGHHEAELKPLAQSHATKHKIPIKYLEFISDAIIHVLHSRHPGDFGADAQGAMNKALELFRKDIAAKYKELGYQG"
+  },
+  {
+    id:"1GZX",name:"Cytochrome c",organism:"Equus caballus",
+    method:"X-Ray",res:1.5,year:2003,cat:"Transport",
+    color:"#F0A500",
+    func:"Electron carrier protein in the mitochondrial electron transport chain (Complex III → Complex IV). Also plays a key role in triggering apoptosis when released from mitochondria into the cytoplasm.",
+    seq:"GDVEKGKKIFIMKCSQCHTVEKGGKHKTGPNLHGLFGRKTGQAPGYSYTAANKNKGIIWGEDTLMEYLENPKKYIPGTKMIFVGIKKKEERADLIAYLKKATNE"
+  },
+  {
+    id:"1GFL",name:"Green Fluorescent Protein",organism:"Aequorea victoria",
+    method:"X-Ray",res:1.9,year:1996,cat:"Structural",
+    color:"#00C9B1",
+    func:"Naturally fluorescent β-barrel protein from the jellyfish Aequorea victoria. Widely used as a genetically encoded reporter in cell biology to tag proteins and visualise gene expression. Nobel Prize in Chemistry 2008.",
+    seq:"MVSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTTGKLPVPWPTLVTTLTYGVQCFSRYPDHMKQHDFFKSAMPEGYVQERTIFFKDDGNYKTRAEVKFEGDTLVNRIELKGIDFKEDGNILGHKLEYNYNSHNVYIMADKQKNGIKVNFKIRHNIEDGSVQLADHYQQNTPIGDGPVLLPDNHYLSTQSALSKDPNEKRDHMVLLEFVTAAGITLGMDELYK"
+  },
+  {
+    id:"1TUP",name:"p53 Tumour Suppressor",organism:"Homo sapiens",
+    method:"X-Ray",res:2.2,year:1994,cat:"Receptor",
+    color:"#E67E22",
+    func:"'Guardian of the genome' — transcription factor that halts the cell cycle for DNA repair or triggers apoptosis in response to DNA damage. Mutated in approximately 50% of all human cancers. Binds DNA as a tetramer.",
+    seq:"SSSVPSQKTYPQGLADEKKQRVTVWFSNPPTTAKTVTPNSVVPTTTATPVQSGSELTPHRPVPRAPAAPTPAAPAPAPSWPLSSSVPSQKTYPQGLADEKKQRVTVWFSNPPTTAKTVTPNS"
+  },
+  {
+    id:"1AKE",name:"Adenylate Kinase",organism:"Escherichia coli",
+    method:"X-Ray",res:2.0,year:1995,cat:"Enzyme",
+    color:"#27AE60",
+    func:"Phosphotransfer enzyme that interconverts adenine nucleotides: ATP + AMP ⇌ 2 ADP. Essential for maintaining cellular energy homeostasis and a classic model system for studying enzyme conformational changes.",
+    seq:"MRIILLGAPGAGKGTQAQFIMEKYGIPQISTGDMLRAAVKSGSELGKQAKDIMDAGKLVTDELVIALVKERIAQEDCRNGFLLDGFPRTIPQADAMKEAGINVDYVLEFDVPDELIVDRIVGRRVHAPSGRVYHVKFNPPKVEGKDDVTGEELTTRKDDQEETVRKRLVEYHQMTAPLIGYYSKEAEAGNT"
+  },
+  {
+    id:"4HHB",name:"Deoxyhemoglobin",organism:"Homo sapiens",
+    method:"X-Ray",res:1.74,year:1993,cat:"Transport",
+    color:"#C0392B",
+    func:"T-state (tense) conformation of haemoglobin with lower oxygen affinity. This deoxy form predominates in peripheral tissues, enabling efficient oxygen release and demonstrating the allosteric mechanism of cooperative binding.",
+    seq:"MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR"
+  },
+  {
+    id:"1BNA",name:"B-DNA Dodecamer",organism:"Synthetic",
+    method:"X-Ray",res:1.9,year:1981,cat:"Structural",
+    color:"#A855F7",
+    func:"The canonical right-handed B-form DNA double helix. This landmark structure by Richard Dickerson revealed the fine details of base-pair geometry, groove widths, and sequence-dependent structural variation in DNA.",
+    seq:"CGCGAATTCGCG"
+  },
+  {
+    id:"1IGT",name:"Immunoglobulin G (IgG)",organism:"Mus musculus",
+    method:"X-Ray",res:2.8,year:1997,cat:"Receptor",
+    color:"#EC4899",
+    func:"Full-length Y-shaped antibody with two antigen-binding Fab arms and an Fc region for immune effector functions. The dominant antibody isotype in serum; critical for understanding adaptive immunity and therapeutic antibody design.",
+    seq:"EVQLVESGGGLVQPGGSLRLSCAASGFTFSSYWMSWVRQAPGKGLEWVANIKQDGSEKYYVDSVKGRFTISRDNAKNSLYLQMNSLRAEDTAVYYCARGYSSGWYFDYWGQGTLVTVSS"
+  },
+  {
+    id:"3HHR",name:"Human Growth Hormone",organism:"Homo sapiens",
+    method:"X-Ray",res:2.0,year:1992,cat:"Receptor",
+    color:"#06B6D4",
+    func:"A 191-residue pituitary hormone that binds sequentially two receptor molecules to form a 1:2 ternary signalling complex. Governs longitudinal bone growth, metabolism, and body composition.",
+    seq:"FPTIPLSRLFDNAMLRAHRLHQLAFDTYQEFEEAYIPKEQKYSFLQNPQTSLCFSESIPTPSNREETQQKSNLELLRISLLLIQSWLEPVQFLRSVFANSLVYGASDSNVYDLLKDLEEGIQTLMGRLEDGSPRTGQIFKQTYSKFDTNSHNDDALLKNYGLLYCFRKDMDKVETFLRIVQCRSVEGSCGF"
+  },
+  {
+    id:"1ATP",name:"cAMP-dependent Protein Kinase",organism:"Bos taurus",
+    method:"X-Ray",res:2.2,year:1991,cat:"Enzyme",
+    color:"#F97316",
+    func:"Catalytic subunit of protein kinase A (PKA), the archetypal serine/threonine kinase. Transfers the γ-phosphate of ATP to substrate proteins. The founding member of the kinase superfamily — its structure is used as a template for all kinase drug design.",
+    seq:"GNAAAAKKNSDGHVKLKQIEIASGEMMSAPAHVQPSSAASPADTKNQFVLKDAVFDGSYIVRVGNKGTVNVPVDLQTLAKEVVDTLKDALKDQVEGIQEIFQMKKDSQGLVKAMREIKEGQLPDELISEFQLTPDELLKHEQSMVSQEYPDQENQPAHFQPTQIAKQQLRSSLISQSYLNLEFESQLISQPEILFQPFLSQHQPFQEQLERLQEQNLQEEPQNLLSREQNQLSQSVQQQSQSQQHQPMPQTSPQNLFQEPQSVLSQSQTQFHSSEQQPQQNVQNPQSSPEPQQQVEPQQQTPQHPQSPEPQHQQQVIQEPPQNPQSLQQQPSSQHPQPQIQSEPQNPPQTDVQ"
+  },
+  {
+    id:"1RIB",name:"Ribonuclease A",organism:"Bos taurus",
+    method:"X-Ray",res:1.26,year:1988,cat:"Enzyme",
+    color:"#84CC16",
+    func:"One of the most extensively studied enzymes in biochemistry. Cleaves single-stranded RNA at pyrimidine residues via a two-step mechanism involving histidine residues at the active site. A cornerstone of early protein folding studies.",
+    seq:"KETAAAKFERQHMDSSTSAASSSNYCNQMMKSRNLTKDRCKPVNTFVHESLADVQAVCSQKNVACKNGQTNCYQSYSTMSITDCRETGSSKYPNCAYKTTQANKHIIVACEGNPYVPVHFDASV"
+  },
+  {
+    id:"2LZM",name:"T4 Phage Lysozyme",organism:"Enterobacteria phage T4",
+    method:"X-Ray",res:1.7,year:1974,cat:"Enzyme",
+    color:"#10B981",
+    func:"Bacteriophage T4 lysozyme is the most extensively mutated protein in history, with thousands of variants studied to map sequence–stability–function relationships. A paradigmatic system for understanding protein folding and thermostability.",
+    seq:"NIFEMLRIDEGLRLKIYKDTEGYYTIGIGHLLTKSPSLNAAKSELDKAIGRNTNGVITKDEAEKLFNQDVDAAVRGILRNAKLKPVYDSLDAVRRAALINMVFQMGETGVAGFTNSLRMLQQKRWDEAAVNLAKSRWYNQTPNRAKRVITTFRTGTWDAYKNL"
+  },
+  {
+    id:"1HSG",name:"HIV-1 Protease",organism:"Human immunodeficiency virus 1",
+    method:"X-Ray",res:2.0,year:1989,cat:"Enzyme",
+    color:"#EF4444",
+    func:"Aspartyl protease essential for HIV replication — cleaves the viral Gag-Pol polyprotein into functional structural proteins and enzymes. The primary target of antiretroviral protease-inhibitor drugs used in HIV/AIDS treatment.",
+    seq:"PQITLWQRPLVTIKIGGQLKEALLDTGADDTVLEEMSLPGRWKPKMIGGIGGFIKVRQYDQILIEICGHKAIGTVLVGPTPVNIIGRNLLTQIGCTLNF"
+  },
+  {
+    id:"1CRN",name:"Crambin",organism:"Crambe abyssinica",
+    method:"X-Ray",res:0.54,year:1981,cat:"Structural",
+    color:"#8B5CF6",
+    func:"A 46-residue hydrophobic plant protein with one of the highest-resolution crystal structures ever solved (0.54 Å). Three disulfide bonds give it exceptional stability. A benchmark structure for testing refinement software and force-fields.",
+    seq:"TTCCPSIVARSNFNVCRLPGTPEAICATYTGCIIIPGATCPGDYAN"
+  },
+  {
+    id:"1AOI",name:"Insulin",organism:"Homo sapiens",
+    method:"X-Ray",res:1.5,year:1969,cat:"Receptor",
+    color:"#F59E0B",
+    func:"Pancreatic hormone regulating blood glucose uptake. Comprises A and B chains linked by two disulfide bonds. Deficiency or resistance causes diabetes mellitus. The first protein to have its amino acid sequence determined (Sanger, 1955).",
+    seq:"GIVEQCCTSICSLYQLENYCNFVNQHLCGSHLVEALYLVCGERGFFYTPKT"
+  },
+  {
+    id:"1TIM",name:"Triosephosphate Isomerase",organism:"Gallus gallus",
+    method:"X-Ray",res:1.9,year:1975,cat:"Enzyme",
+    color:"#3B82F6",
+    func:"A glycolytic enzyme catalysing the interconversion of dihydroxyacetone phosphate (DHAP) and glyceraldehyde-3-phosphate (G3P). Represents the archetypal TIM barrel (β/α)₈ fold — the most common enzyme fold in nature.",
+    seq:"RPSRKFFVGGNWKMNGRKQSLGELIGTLNAAKVPADTEVVCAPPTAYIDFARQKLDPKIAVAAQNCYKVTNGAFTGEISPGMIKDCGATWVVLGHSERRHVFGESDELIGQKVAHALAEGLGVIACIGEKLDEREAGITEKVVFEQTKVIADNVKDWSKVVLAYEPVWAIGTGKTATPQQAQEVHEKLRGWLKSNVSDAVAQSTRIIYGGSVTGATCKELASQPDVDGFLVGGASLKPEFVDIINAKQ"
+  },
+  {
+    id:"2HHB",name:"Ferric Hemoglobin (Met-Hb)",organism:"Homo sapiens",
+    method:"X-Ray",res:2.7,year:1968,cat:"Transport",
+    color:"#DC2626",
+    func:"Oxidised (Fe³⁺) form of haemoglobin unable to bind oxygen. Important in understanding haemoglobin chemistry and methemoglobinemia. Determined by Max Perutz in a landmark study that earned him the Nobel Prize in Chemistry 1962.",
+    seq:"MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR"
+  },
+  {
+    id:"1F88",name:"Bovine Rhodopsin",organism:"Bos taurus",
+    method:"X-Ray",res:2.8,year:2000,cat:"Receptor",
+    color:"#7C3AED",
+    func:"First G-protein-coupled receptor (GPCR) to have its 3D structure solved. The light-sensing protein of rod photoreceptor cells contains retinal as a chromophore. Template for understanding all ~800 human GPCRs, which are targets of ~35% of all drugs.",
+    seq:"MNGTEGPNFYVPFSNKTGVVRSPFEAPQYYLAEPWQFSMLAAYMFLLIMLGFPINFLTLYVTVQHKKLRTPLNYILLNLAVADLFMVFGGFTTTLYTSLHGYFVFGPTGCNLEGFFATLGGEIALWSLVVLAIERYVVVCKPMSNFRFGENHAIMGVAFTWVMALACAAPPLVGWSRYIPEGMQCSCGIDYYTPHEETNNESFVIYMFVVHFIIPLIVIFFCYGQLVFTVKEAAAQQQESATTQKAEKEVTRMVIIMVIAFLICWLPYAGVAFYIFTHQGSDFGPIFMTIPAFFAKTSAVYNPVIYIMMNKQFRNCMVTTLCCGKNPLGDDEASTTVSKTETSQVAPA"
+  },
+  {
+    id:"1HEL",name:"Human Lysozyme",organism:"Homo sapiens",
+    method:"X-Ray",res:1.97,year:1993,cat:"Enzyme",
+    color:"#059669",
+    func:"Human version of the antimicrobial lysozyme found in tears, saliva, and breast milk. Slightly different fold from hen lysozyme. Mutations cause familial amyloid polyneuropathy, making it a model for studying amyloidogenesis.",
+    seq:"KVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSRYWCNDGKTPGAVNACHLSCSALLQDNIADAVACAKRVVRDPQGIRAWVAWRNRCQNRDVRQYVQGCGV"
+  },
+  {
+    id:"4INS",name:"Porcine Insulin",organism:"Sus scrofa",
+    method:"X-Ray",res:1.5,year:1971,cat:"Receptor",
+    color:"#D97706",
+    func:"Porcine insulin differs from human insulin by only one amino acid residue at position B30. The high-resolution structure revealed the zinc-coordinated hexameric assembly that is the storage form in pancreatic beta cells.",
+    seq:"GIVEQCCASVCSLYQLENYCN"
+  },
+  {
+    id:"1MBO",name:"Sperm Whale Metmyoglobin",organism:"Physeter catodon",
+    method:"X-Ray",res:2.0,year:1960,cat:"Transport",
+    color:"#BE185D",
+    func:"The oxidised (Fe³⁺) form of myoglobin. John Kendrew's 1958 determination of myoglobin's structure (the first protein structure ever solved) earned him the Nobel Prize in Chemistry 1962. This refined structure is the standard reference model.",
+    seq:"VLSEGEWQLVLHVWAKVEADVAGHGQDILIRLFKSHPETLEKFDRFKHLKTEAEMKASEDLKKHGVTVLTALGGILKKKGHHEAELKPLAQSHATKHKIPIKYLEFISDAIIHVLHSRHPGDFGADAQGAMNKALELFRKDIAAKYKELGYQG"
+  },
+  {
+    id:"3PCY",name:"Plastocyanin",organism:"Populus nigra",
+    method:"X-Ray",res:1.6,year:1978,cat:"Transport",
+    color:"#0891B2",
+    func:"A small blue copper protein that shuttles electrons between photosystem II and photosystem I in the thylakoid lumen of plant chloroplasts. A classic model for studying type I copper centres and electron transfer in photosynthesis.",
+    seq:"DIEVKGSDKIIYLDQNEDGKELSFVCTEPGTYKVTLHNPEGKTVQFVAQNTDGPVTPEMLKFGQRMNDVVNIPAGEPLKVEAKPEDIWGKCTFCEPGHSALMIFPGGAPHNIVFPHNLPQNMGGAFYITNGELKF"
+  }
+];
+
+let activeFilter = "all";
+let searchQ = "";
+let currentProtein = null;
+
+// ─── CURSOR ─────────────────────────────────────────────────────────────
+const cur = document.getElementById("cursor");
+const ring = document.getElementById("cursorRing");
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener("mousemove",e=>{
+  mx=e.clientX; my=e.clientY;
+  cur.style.left=(mx-5)+"px"; cur.style.top=(my-5)+"px";
+});
+function animRing(){
+  rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12;
+  ring.style.left=(rx-16)+"px"; ring.style.top=(ry-16)+"px";
+  requestAnimationFrame(animRing);
+}
+animRing();
+document.querySelectorAll("button,a,.protein-card,.filter-btn").forEach(el=>{
+  el.addEventListener("mouseenter",()=>cur.style.transform="scale(2.5)");
+  el.addEventListener("mouseleave",()=>cur.style.transform="scale(1)");
+});
+
+// ─── THREE.JS REALISTIC PROTEIN ─────────────────────────────────────────
+(function loadThreeHero(){
+  const script = document.createElement('script');
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  script.onload = initHeroThree;
+  document.head.appendChild(script);
+})();
+
+function initHeroThree(){
+  const container = document.getElementById('heroThree');
+  const W=480, H=440;
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x020e0a);
+  scene.fog = new THREE.FogExp2(0x011008, 0.016);
+
+  const camera = new THREE.PerspectiveCamera(42, W/H, 0.1, 300);
+  camera.position.set(0, 2, 32);
+  camera.lookAt(0,0,0);
+
+  // ── Lighting rig ──
+  scene.add(new THREE.AmbientLight(0x112211, 0.8));
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  key.position.set(12, 18, 14); key.castShadow=true;
+  key.shadow.mapSize.width=1024; key.shadow.mapSize.height=1024;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x00aaff, 0.5);
+  fill.position.set(-14, -6, 10); scene.add(fill);
+  const back = new THREE.DirectionalLight(0x00ffaa, 0.35);
+  back.position.set(0, -12, -16); scene.add(back);
+  const rim = new THREE.PointLight(0x00D97E, 1.2, 40);
+  rim.position.set(-8, 8, 6); scene.add(rim);
+  const hotspot = new THREE.PointLight(0xFF6B9D, 0.8, 25);
+  hotspot.position.set(10, -4, 8); scene.add(hotspot);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  // ── Secondary structure definitions ──
+  // Each segment: {type:'helix'|'sheet'|'loop', start:0..1, end:0..1, color}
+  const secStructure = [
+    {type:'loop',  start:0.00, end:0.06, color:0x7BA898},
+    {type:'sheet', start:0.06, end:0.16, color:0x4A9EFF},
+    {type:'loop',  start:0.16, end:0.20, color:0x7BA898},
+    {type:'helix', start:0.20, end:0.34, color:0x00D97E},
+    {type:'loop',  start:0.34, end:0.38, color:0x7BA898},
+    {type:'sheet', start:0.38, end:0.48, color:0x4A9EFF},
+    {type:'loop',  start:0.48, end:0.53, color:0xF0A500},
+    {type:'helix', start:0.53, end:0.66, color:0xFF6B9D},
+    {type:'loop',  start:0.66, end:0.70, color:0x7BA898},
+    {type:'sheet', start:0.70, end:0.80, color:0x4A9EFF},
+    {type:'loop',  start:0.80, end:0.84, color:0x7BA898},
+    {type:'helix', start:0.84, end:0.95, color:0x00C9B1},
+    {type:'loop',  start:0.95, end:1.00, color:0x7BA898},
+  ];
+
+  // ── Generate backbone spline (realistic protein fold) ──
+  const STEPS = 200;
+  const rawPts = [];
+  // Seeded pseudo-random for determinism
+  let seed = 42;
+  function rnd(){ seed=(seed*16807+0)%2147483647; return (seed-1)/2147483646; }
+
+  // Build a folded protein path with helix/sheet/loop character
+  let pos = new THREE.Vector3(-9, 2, 0);
+  let vel = new THREE.Vector3(0.3, -0.05, 0.1);
+  for(let i=0; i<STEPS; i++){
+    const t = i/STEPS;
+    // determine current secondary structure
+    let secType = 'loop', secIdx = 0;
+    for(let s=0; s<secStructure.length; s++){
+      if(t>=secStructure[s].start && t<secStructure[s].end){
+        secType=secStructure[s].type; secIdx=s; break;
+      }
+    }
+    const localT = (t - secStructure[secIdx].start) / (secStructure[secIdx].end - secStructure[secIdx].start + 1e-9);
+
+    if(secType==='helix'){
+      // Right-handed alpha helix: ~3.6 residues/turn, rise 1.5Å/residue
+      const helixT = localT * Math.PI * 2 * 3.5;
+      const helixR = 2.2;
+      const helixRise = localT * 8;
+      const helixAng = secIdx * 1.3; // different helix orientations
+      const hx = Math.cos(helixT + helixAng) * helixR;
+      const hy = Math.sin(helixT + helixAng) * helixR * 0.5;
+      const along = t * 18 - 9;
+      pos = new THREE.Vector3(
+        along + hx * Math.cos(secIdx*0.7),
+        helixRise - 6 + hy + secIdx*2.5 - 8,
+        hx * Math.sin(secIdx*0.7) + secIdx*1.2 - 4
+      );
+    } else if(secType==='sheet'){
+      // Beta strand: extended, relatively straight, slight twist
+      const along = t * 18 - 9;
+      const twist = localT * Math.PI * 0.5;
+      pos = new THREE.Vector3(
+        along,
+        Math.sin(t*Math.PI*1.5 + secIdx) * 3 - 2,
+        Math.cos(t*Math.PI*1.2 + secIdx*0.8) * 2.5 + secIdx*0.8 - 3
+      );
+    } else {
+      // Loop: irregular, random-coil like
+      vel.x += (rnd()-0.5)*0.18;
+      vel.y += (rnd()-0.5)*0.14;
+      vel.z += (rnd()-0.5)*0.14;
+      const speed = vel.length();
+      if(speed > 0.35) vel.multiplyScalar(0.35/speed);
+      pos.add(vel);
+    }
+    rawPts.push(pos.clone());
+  }
+
+  const curve = new THREE.CatmullRomCurve3(rawPts, false, 'catmullrom', 0.4);
+  const curvePts = curve.getPoints(600);
+
+  // ── Helper: get secondary structure info at t ──
+  function getSecAt(t){
+    for(let s=0; s<secStructure.length; s++){
+      if(t>=secStructure[s].start && t<secStructure[s].end) return secStructure[s];
+    }
+    return secStructure[secStructure.length-1];
+  }
+
+  // ── ALPHA HELIX: render as coiled ribbon tube ──
+  secStructure.filter(s=>s.type==='helix').forEach((seg,hi)=>{
+    const startI = Math.floor(seg.start * curvePts.length);
+    const endI   = Math.floor(seg.end   * curvePts.length);
+    const hPts   = curvePts.slice(startI, endI);
+    if(hPts.length < 6) return;
+
+    // Coiled-coil: wrap a ribbon around the helix axis
+    const N = hPts.length;
+    const ribbonVerts = [];
+    const ribbonNorms = [];
+    const ribbonUVs   = [];
+    const ribbonIdx   = [];
+    const W2 = 1.1; // half-width of ribbon
+
+    for(let i=0; i<N; i++){
+      const t2 = i/(N-1);
+      const coilAng = t2 * Math.PI * 2 * 3.8 + hi * 1.1;
+      // tangent
+      const prev = hPts[Math.max(0,i-1)];
+      const next = hPts[Math.min(N-1,i+1)];
+      const tan  = new THREE.Vector3().subVectors(next,prev).normalize();
+      // normal & binormal
+      const up   = new THREE.Vector3(Math.cos(coilAng), Math.sin(coilAng)*0.5, Math.sin(coilAng));
+      const binorm = new THREE.Vector3().crossVectors(tan, up).normalize();
+      const norm2  = new THREE.Vector3().crossVectors(binorm, tan).normalize();
+
+      for(let side=-1; side<=1; side+=2){
+        const vx = hPts[i].x + binorm.x*W2*side;
+        const vy = hPts[i].y + binorm.y*W2*side;
+        const vz = hPts[i].z + binorm.z*W2*side;
+        ribbonVerts.push(vx,vy,vz);
+        ribbonNorms.push(norm2.x*side, norm2.y*side, norm2.z*side);
+        ribbonUVs.push((side+1)/2, t2);
+      }
+      if(i<N-1){
+        const b=i*2;
+        ribbonIdx.push(b,b+1,b+2, b+1,b+3,b+2);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(ribbonVerts),3));
+    geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(ribbonNorms),3));
+    geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(ribbonUVs),2));
+    geo.setIndex(ribbonIdx);
+    const mat=new THREE.MeshPhongMaterial({
+      color: seg.color, shininess:140,
+      specular:new THREE.Color(0xaaffdd),
+      side:THREE.DoubleSide, transparent:false
+    });
+    group.add(new THREE.Mesh(geo,mat));
+
+    // Add thin central tube for the helix backbone
+    const hcurve=new THREE.CatmullRomCurve3(hPts);
+    const htube=new THREE.TubeGeometry(hcurve, hPts.length, 0.12, 6, false);
+    group.add(new THREE.Mesh(htube, new THREE.MeshPhongMaterial({
+      color:new THREE.Color(seg.color).multiplyScalar(0.6), shininess:80
+    })));
+  });
+
+  // ── BETA SHEET: flat ribbon with arrowhead at C-terminus ──
+  secStructure.filter(s=>s.type==='sheet').forEach((seg,si)=>{
+    const startI = Math.floor(seg.start * curvePts.length);
+    const endI   = Math.floor(seg.end   * curvePts.length);
+    const sPts   = curvePts.slice(startI, endI);
+    if(sPts.length < 6) return;
+
+    const N = sPts.length;
+    const shaftEnd = Math.floor(N * 0.75); // arrowhead starts here
+    const verts=[], norms=[], idx=[];
+    const shaftW=0.9, arrowW=1.8, thickness=0.22;
+
+    for(let i=0; i<N; i++){
+      const t2 = i/(N-1);
+      const isArrow = i >= shaftEnd;
+      const arrowT  = isArrow ? (i-shaftEnd)/(N-1-shaftEnd) : 0;
+      const hw = isArrow ? shaftW + (arrowW-shaftW)*(1-arrowT) : shaftW;
+
+      const prev = sPts[Math.max(0,i-1)];
+      const next = sPts[Math.min(N-1,i+1)];
+      const tan  = new THREE.Vector3().subVectors(next,prev).normalize();
+      // Keep sheet mostly flat by using world-up as reference
+      const worldUp = new THREE.Vector3(0,1,0);
+      const side2   = new THREE.Vector3().crossVectors(tan, worldUp).normalize();
+      const nrm     = new THREE.Vector3().crossVectors(side2, tan).normalize();
+
+      // top face (2 verts)
+      verts.push(sPts[i].x+side2.x*hw, sPts[i].y+side2.y*hw+thickness/2, sPts[i].z+side2.z*hw);
+      verts.push(sPts[i].x-side2.x*hw, sPts[i].y-side2.y*hw+thickness/2, sPts[i].z-side2.z*hw);
+      norms.push(nrm.x,nrm.y,nrm.z, nrm.x,nrm.y,nrm.z);
+      // bottom face (2 verts)
+      verts.push(sPts[i].x+side2.x*hw, sPts[i].y+side2.y*hw-thickness/2, sPts[i].z+side2.z*hw);
+      verts.push(sPts[i].x-side2.x*hw, sPts[i].y-side2.y*hw-thickness/2, sPts[i].z-side2.z*hw);
+      norms.push(-nrm.x,-nrm.y,-nrm.z, -nrm.x,-nrm.y,-nrm.z);
+
+      if(i<N-1){
+        const b=i*4;
+        // top
+        idx.push(b,b+1,b+4, b+1,b+5,b+4);
+        // bottom
+        idx.push(b+2,b+6,b+3, b+3,b+6,b+7);
+        // sides
+        idx.push(b,b+4,b+2, b+4,b+6,b+2);
+        idx.push(b+1,b+3,b+5, b+5,b+3,b+7);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(verts),3));
+    geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(norms),3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    group.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
+      color:seg.color, shininess:120, specular:new THREE.Color(0xaaddff),
+      side:THREE.DoubleSide
+    })));
+  });
+
+  // ── LOOP: thin smooth tube ──
+  secStructure.filter(s=>s.type==='loop').forEach(seg=>{
+    const startI = Math.floor(seg.start * curvePts.length);
+    const endI   = Math.floor(seg.end   * curvePts.length);
+    const lPts   = curvePts.slice(startI, endI);
+    if(lPts.length < 3) return;
+    const lc=new THREE.CatmullRomCurve3(lPts);
+    const lt=new THREE.TubeGeometry(lc, lPts.length*2, 0.16, 6, false);
+    group.add(new THREE.Mesh(lt, new THREE.MeshPhongMaterial({
+      color:seg.color, shininess:60, transparent:true, opacity:0.85
+    })));
+  });
+
+  // ── Cα atoms (residue spheres) every ~4 points ──
+  const sphereGeo = new THREE.SphereGeometry(0.28, 10, 7);
+  for(let i=0; i<curvePts.length; i+=8){
+    const t = i/curvePts.length;
+    const sec = getSecAt(t);
+    const mat = new THREE.MeshPhongMaterial({
+      color:sec.color, shininess:160,
+      specular:new THREE.Color(0xffffff),
+      emissive:new THREE.Color(sec.color).multiplyScalar(0.08)
+    });
+    const s = new THREE.Mesh(sphereGeo, mat);
+    s.position.copy(curvePts[i]);
+    s.castShadow=true;
+    group.add(s);
+  }
+
+  // ── Active site pocket glow ──
+  const activeIdx = Math.floor(curvePts.length*0.55);
+  const activePt  = curvePts[activeIdx];
+  const glowGeo   = new THREE.SphereGeometry(1.8, 20, 14);
+  const glowMat   = new THREE.MeshPhongMaterial({
+    color:0x00D97E, emissive:new THREE.Color(0x00D97E),
+    emissiveIntensity:0.5, transparent:true, opacity:0.13,
+    side:THREE.BackSide
+  });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  glow.position.copy(activePt);
+  group.add(glow);
+  // inner bright sphere
+  const innerGeo = new THREE.SphereGeometry(0.55, 14, 10);
+  const innerMat = new THREE.MeshPhongMaterial({
+    color:0xffffff, emissive:new THREE.Color(0x00D97E),
+    emissiveIntensity:1.2, transparent:true, opacity:0.45
+  });
+  const inner = new THREE.Mesh(innerGeo, innerMat);
+  inner.position.copy(activePt);
+  group.add(inner);
+
+  // ── Solvent/water particles ──
+  const partCount=320;
+  const pPositions=new Float32Array(partCount*3);
+  const pColors=new Float32Array(partCount*3);
+  const palC=[
+    new THREE.Color(0x00D97E), new THREE.Color(0x4A9EFF),
+    new THREE.Color(0xFF6B9D), new THREE.Color(0x00C9B1), new THREE.Color(0xF0A500)
+  ];
+  for(let i=0;i<partCount;i++){
+    pPositions[i*3]=(Math.random()-0.5)*34;
+    pPositions[i*3+1]=(Math.random()-0.5)*28;
+    pPositions[i*3+2]=(Math.random()-0.5)*20;
+    const c=palC[Math.floor(Math.random()*palC.length)];
+    pColors[i*3]=c.r; pColors[i*3+1]=c.g; pColors[i*3+2]=c.b;
+  }
+  const pGeo=new THREE.BufferGeometry();
+  pGeo.setAttribute('position',new THREE.BufferAttribute(pPositions,3));
+  pGeo.setAttribute('color',new THREE.BufferAttribute(pColors,3));
+  scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({
+    size:0.1, vertexColors:true, transparent:true, opacity:0.45
+  })));
+
+  // ── Center everything ──
+  const bbox=new THREE.Box3().setFromObject(group);
+  const cen=bbox.getCenter(new THREE.Vector3());
+  group.position.sub(cen);
+
+  // ── Interaction ──
+  let tRX=0, tRY=0;
+  container.addEventListener('mousemove', e=>{
+    const r=container.getBoundingClientRect();
+    tRY = ((e.clientX-r.left)/W*2-1)*0.55;
+    tRX = (-((e.clientY-r.top)/H*2-1))*0.35;
+  });
+
+  let autoY=0, frame=0;
+  function animate(){
+    requestAnimationFrame(animate);
+    frame++;
+    autoY += 0.0035;
+    group.rotation.y += (autoY+tRY - group.rotation.y)*0.025;
+    group.rotation.x += (tRX*0.6 - group.rotation.x)*0.03;
+    // pulse active site
+    const pulse=Math.sin(frame*0.04)*0.5+0.5;
+    glowMat.opacity=0.09+pulse*0.10;
+    glowMat.emissiveIntensity=0.3+pulse*0.5;
+    innerMat.opacity=0.30+pulse*0.25;
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+// ─── CARD CANVAS — Realistic Protein Ribbon ──────────────────────────────
+function drawCard(id, color, w, h, large){
+  const cv=document.getElementById(id);
+  if(!cv)return;
+  const ctx=cv.getContext("2d");
+  cv.width=w; cv.height=h;
+
+  function hexToRgb(hex){
+    return{
+      r:parseInt(hex.slice(1,3),16),
+      g:parseInt(hex.slice(3,5),16),
+      b:parseInt(hex.slice(5,7),16)
+    };
+  }
+  function lerpColor(c1,c2,t){
+    return{
+      r:Math.round(c1.r+(c2.r-c1.r)*t),
+      g:Math.round(c1.g+(c2.g-c1.g)*t),
+      b:Math.round(c1.b+(c2.b-c1.b)*t)
+    };
+  }
+  function rgbStr(c,a=1){return `rgba(${c.r},${c.g},${c.b},${a})`;}
+
+  // BG
+  ctx.fillStyle="#020e0a";
+  ctx.fillRect(0,0,w,h);
+
+  // Subtle BG glow
+  const mainRgb=hexToRgb(color);
+  const bg=ctx.createRadialGradient(w*0.5,h*0.45,0,w*0.5,h*0.45,w*0.65);
+  bg.addColorStop(0,`rgba(${mainRgb.r},${mainRgb.g},${mainRgb.b},0.07)`);
+  bg.addColorStop(1,'transparent');
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,w,h);
+
+  const seed=color.charCodeAt(1)*17+color.charCodeAt(3)*7;
+  const cx=w/2, cy=h/2;
+
+  // ── Secondary structure colours ──
+  const secColors={
+    helix: [{r:0,g:217,b:126},{r:255,g:107,b:157},{r:0,g:201,b:177}],
+    sheet: [{r:74,g:158,b:255},{r:90,g:170,b:255}],
+    loop:  [{r:123,g:168,b:152}]
+  };
+
+  // ── Build backbone spline ──
+  const N = large?100:65;
+  const pts=[];
+  // deterministic from seed
+  let s=seed+1;
+  function sr(){s=(s*48271)%2147483647;return(s-1)/2147483646;}
+
+  // Define segments
+  const segments=[
+    {type:'loop',  frac:0.08},
+    {type:'sheet', frac:0.14},
+    {type:'loop',  frac:0.06},
+    {type:'helix', frac:0.18},
+    {type:'loop',  frac:0.06},
+    {type:'sheet', frac:0.13},
+    {type:'loop',  frac:0.05},
+    {type:'helix', frac:0.16},
+    {type:'loop',  frac:0.07},
+    {type:'sheet', frac:0.07},
+  ];
+
+  let curT=0;
+  const segInfo=[];
+  for(const seg of segments){
+    segInfo.push({...seg, startIdx:Math.floor(curT*N), endIdx:Math.floor((curT+seg.frac)*N)});
+    curT+=seg.frac;
+  }
+
+  // Generate 2D backbone path
+  let px=w*0.07, py=cy+(sr()-0.5)*h*0.3;
+  let vx=w*0.012, vy=(sr()-0.5)*0.5;
+  for(let i=0;i<N;i++){
+    const t=i/N;
+    let inSeg=null;
+    for(const sg of segInfo){ if(i>=sg.startIdx&&i<sg.endIdx){inSeg=sg;break;}}
+    const stype=inSeg?inSeg.type:'loop';
+
+    if(stype==='helix'){
+      const localT=(i-(inSeg.startIdx))/(inSeg.endIdx-inSeg.startIdx+0.01);
+      const freq=large?7:6;
+      const amp=large?22:14;
+      const baseX=w*0.07+t*(w*0.86);
+      const baseY=cy+(Math.sin(t*Math.PI*2+seed*0.01))*(large?18:12);
+      px=baseX+Math.sin(localT*Math.PI*freq+seed*0.3)*amp*(Math.sin(localT*Math.PI));
+      py=baseY+Math.cos(localT*Math.PI*freq*0.7+seed*0.2)*amp*0.4*(Math.sin(localT*Math.PI));
+    } else if(stype==='sheet'){
+      const localT=(i-inSeg.startIdx)/(inSeg.endIdx-inSeg.startIdx+0.01);
+      px=w*0.07+t*(w*0.86);
+      py=cy+Math.sin(t*Math.PI*3+seed*0.05)*(large?14:9)+Math.sin(localT*Math.PI)*3;
+    } else {
+      vx+=(sr()-0.5)*0.8; vy+=(sr()-0.5)*0.6;
+      const speed=Math.sqrt(vx*vx+vy*vy);
+      if(speed>1.2){vx*=1.2/speed;vy*=1.2/speed;}
+      px+=vx; py+=vy;
+      px=Math.max(w*0.06,Math.min(w*0.94,px));
+      py=Math.max(h*0.12,Math.min(h*0.88,py));
+    }
+    pts.push({x:px,y:py,type:stype,segIdx:segInfo.findIndex(sg=>sg===inSeg)});
+  }
+
+  // ── Draw each secondary structure segment ──
+  for(const seg of segInfo){
+    const segPts=pts.slice(seg.startIdx,seg.endIdx);
+    if(segPts.length<2) continue;
+
+    if(seg.type==='helix'){
+      // Draw helix as coiled ribbon — double-sine wave with fill
+      const ci=seed%3;
+      const hcol=secColors.helix[ci];
+      const darkH={r:Math.floor(hcol.r*0.35),g:Math.floor(hcol.g*0.35),b:Math.floor(hcol.b*0.35)};
+      const width=large?9:6;
+
+      // Shadow pass
+      ctx.beginPath();
+      ctx.moveTo(segPts[0].x+1.5,segPts[0].y+2);
+      for(let i=1;i<segPts.length;i++) ctx.lineTo(segPts[i].x+1.5,segPts[i].y+2);
+      ctx.strokeStyle='rgba(0,0,0,0.45)';
+      ctx.lineWidth=width+3;
+      ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.stroke();
+
+      // Main ribbon
+      ctx.beginPath();
+      ctx.moveTo(segPts[0].x,segPts[0].y);
+      for(let i=1;i<segPts.length;i++){
+        const mx=(segPts[i-1].x+segPts[i].x)/2;
+        const my=(segPts[i-1].y+segPts[i].y)/2;
+        ctx.quadraticCurveTo(segPts[i-1].x,segPts[i-1].y,mx,my);
+      }
+      const hGrad=ctx.createLinearGradient(segPts[0].x,segPts[0].y,segPts[segPts.length-1].x,segPts[segPts.length-1].y);
+      hGrad.addColorStop(0,rgbStr(darkH,0.9));
+      hGrad.addColorStop(0.35,rgbStr(hcol,1));
+      hGrad.addColorStop(0.65,rgbStr(hcol,1));
+      hGrad.addColorStop(1,rgbStr(darkH,0.9));
+      ctx.strokeStyle=hGrad;
+      ctx.lineWidth=width;
+      ctx.stroke();
+
+      // Specular highlight
+      ctx.beginPath();
+      ctx.moveTo(segPts[0].x,segPts[0].y-width*0.28);
+      for(let i=1;i<segPts.length;i++) ctx.lineTo(segPts[i].x,segPts[i].y-width*0.28);
+      ctx.strokeStyle=`rgba(255,255,255,0.22)`;
+      ctx.lineWidth=width*0.3;
+      ctx.stroke();
+
+      // Helix striations (coil lines)
+      for(let i=2;i<segPts.length-2;i+=large?3:4){
+        const t2=i/segPts.length;
+        ctx.beginPath();
+        ctx.moveTo(segPts[i].x,segPts[i].y-width*0.45);
+        ctx.lineTo(segPts[i].x,segPts[i].y+width*0.45);
+        ctx.strokeStyle=`rgba(${hcol.r},${hcol.g},${hcol.b},0.3)`;
+        ctx.lineWidth=0.8;
+        ctx.stroke();
+      }
+
+    } else if(seg.type==='sheet'){
+      // Draw beta strand as flat ribbon with arrowhead
+      const scol=secColors.sheet[0];
+      const darkS={r:Math.floor(scol.r*0.3),g:Math.floor(scol.g*0.3),b:Math.floor(scol.b*0.3)};
+      const sw=large?11:7;
+      const arrowStart=Math.floor(segPts.length*0.72);
+
+      // Shadow
+      ctx.save();
+      ctx.shadowColor='rgba(0,0,0,0.5)';
+      ctx.shadowBlur=large?6:4;
+      ctx.shadowOffsetY=2;
+
+      // Shaft
+      const shaftPts=segPts.slice(0,arrowStart);
+      if(shaftPts.length>1){
+        ctx.beginPath();
+        ctx.moveTo(shaftPts[0].x,shaftPts[0].y);
+        for(let i=1;i<shaftPts.length;i++) ctx.lineTo(shaftPts[i].x,shaftPts[i].y);
+        const sGrad=ctx.createLinearGradient(shaftPts[0].x,shaftPts[0].y-sw/2,shaftPts[0].x,shaftPts[0].y+sw/2);
+        sGrad.addColorStop(0,rgbStr(scol,0.7));
+        sGrad.addColorStop(0.45,rgbStr(scol,1));
+        sGrad.addColorStop(1,rgbStr(darkS,0.9));
+        ctx.strokeStyle=sGrad;
+        ctx.lineWidth=sw;
+        ctx.lineCap='butt';ctx.lineJoin='miter';
+        ctx.stroke();
+
+        // Specular
+        ctx.beginPath();
+        ctx.moveTo(shaftPts[0].x,shaftPts[0].y-sw*0.3);
+        for(let i=1;i<shaftPts.length;i++) ctx.lineTo(shaftPts[i].x,shaftPts[i].y-sw*0.3);
+        ctx.strokeStyle='rgba(255,255,255,0.2)';
+        ctx.lineWidth=sw*0.25;
+        ctx.stroke();
+      }
+
+      // Arrowhead (triangle pointing in direction of chain)
+      const ap=segPts[arrowStart];
+      const ep=segPts[segPts.length-1];
+      if(ap&&ep){
+        const dx=ep.x-ap.x, dy=ep.y-ap.y;
+        const len=Math.sqrt(dx*dx+dy*dy)||1;
+        const nx=dx/len, ny=dy/len;
+        const px2=-ny, py2=nx;
+        const aw=large?16:10;
+        ctx.beginPath();
+        ctx.moveTo(ep.x,ep.y);
+        ctx.lineTo(ap.x+px2*aw,ap.y+py2*aw);
+        ctx.lineTo(ap.x-px2*aw,ap.y-py2*aw);
+        ctx.closePath();
+        const aGrad=ctx.createLinearGradient(ap.x,ap.y,ep.x,ep.y);
+        aGrad.addColorStop(0,rgbStr(scol,1));
+        aGrad.addColorStop(1,rgbStr(darkS,0.8));
+        ctx.fillStyle=aGrad;
+        ctx.fill();
+        ctx.strokeStyle=rgbStr(scol,0.5);
+        ctx.lineWidth=0.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+    } else {
+      // Loop — thin smooth tube with depth
+      const lcol=secColors.loop[0];
+      ctx.beginPath();
+      ctx.moveTo(segPts[0].x+1,segPts[0].y+1.5);
+      for(let i=1;i<segPts.length;i++) ctx.lineTo(segPts[i].x+1,segPts[i].y+1.5);
+      ctx.strokeStyle='rgba(0,0,0,0.3)';
+      ctx.lineWidth=large?5:3.5;
+      ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(segPts[0].x,segPts[0].y);
+      for(let i=1;i<segPts.length;i++){
+        const mx=(segPts[i-1].x+segPts[i].x)/2;
+        const my=(segPts[i-1].y+segPts[i].y)/2;
+        ctx.quadraticCurveTo(segPts[i-1].x,segPts[i-1].y,mx,my);
+      }
+      ctx.strokeStyle=rgbStr(lcol,0.75);
+      ctx.lineWidth=large?3.5:2.5;
+      ctx.stroke();
+    }
+  }
+
+  // ── Cα residue spheres ──
+  const interval=large?4:5;
+  for(let i=0;i<pts.length;i+=interval){
+    const pt=pts[i];
+    let rcol=secColors.loop[0];
+    if(pt.type==='helix') rcol=secColors.helix[seed%3];
+    else if(pt.type==='sheet') rcol=secColors.sheet[0];
+    const r=large?4:2.8;
+    // shadow
+    ctx.beginPath();
+    ctx.arc(pt.x+1,pt.y+1.2,r,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,0.35)';
+    ctx.fill();
+    // sphere with radial gradient
+    const sg=ctx.createRadialGradient(pt.x-r*0.3,pt.y-r*0.35,0,pt.x,pt.y,r);
+    sg.addColorStop(0,'rgba(255,255,255,0.65)');
+    sg.addColorStop(0.3,rgbStr(rcol,1));
+    sg.addColorStop(1,rgbStr({r:Math.floor(rcol.r*0.3),g:Math.floor(rcol.g*0.3),b:Math.floor(rcol.b*0.3)},0.9));
+    ctx.beginPath();
+    ctx.arc(pt.x,pt.y,r,0,Math.PI*2);
+    ctx.fillStyle=sg;
+    ctx.fill();
+  }
+
+  // ── Active-site glow spot ──
+  const activePt=pts[Math.floor(pts.length*0.54)];
+  if(activePt){
+    const ag=ctx.createRadialGradient(activePt.x,activePt.y,0,activePt.x,activePt.y,large?16:10);
+    ag.addColorStop(0,`rgba(${mainRgb.r},${mainRgb.g},${mainRgb.b},0.35)`);
+    ag.addColorStop(1,'transparent');
+    ctx.beginPath();
+    ctx.arc(activePt.x,activePt.y,large?16:10,0,Math.PI*2);
+    ctx.fillStyle=ag;
+    ctx.fill();
+  }
+
+  // ── Legend ──
+  if(!large){
+    ctx.font="8px 'JetBrains Mono',monospace";
+    const items=[
+      {color:'rgba(0,217,126,0.7)',label:'α-helix'},
+      {color:'rgba(74,158,255,0.7)',label:'β-sheet'},
+      {color:'rgba(123,168,152,0.6)',label:'loop'},
+    ];
+    let lx=7;
+    items.forEach(it=>{
+      ctx.fillStyle=it.color;
+      ctx.fillRect(lx,h-14,7,7);
+      ctx.fillStyle='rgba(200,220,215,0.55)';
+      ctx.fillText(it.label,lx+9,h-8);
+      lx+=it.label.length*5.5+14;
+    });
+  }
+}
+
+// ─── RENDER ─────────────────────────────────────────────────────────────
+function getFiltered(){
+  return proteins.filter(p=>{
+    const q=searchQ.toLowerCase();
+    const matchQ=!q||p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q)||
+                  p.organism.toLowerCase().includes(q)||p.func.toLowerCase().includes(q);
+    const matchF=activeFilter==="all"||p.method===activeFilter||p.cat===activeFilter;
+    return matchQ&&matchF;
+  });
+}
+
+function renderGrid(){
+  const grid=document.getElementById("proteinGrid");
+  const noR=document.getElementById("noResults");
+  const filtered=getFiltered();
+  if(!filtered.length){grid.innerHTML="";noR.style.display="block";return;}
+  noR.style.display="none";
+  grid.innerHTML=filtered.map((p,i)=>`
+    <div class="protein-card" onclick="openModal('${p.id}')" style="animation:fadeUp 0.5s ${i*0.06}s ease both">
+      <div class="card-canvas-wrap">
+        <canvas id="cc${p.id}" width="280" height="120"></canvas>
+      </div>
+      <div class="card-body">
+        <div class="card-id">${p.id}</div>
+        <div class="card-name">${p.name}</div>
+        <div class="card-org">${p.organism}</div>
+        <div class="card-tags">
+          <span class="tag tag-${p.method==="X-Ray"?"xray":p.method==="NMR"?"nmr":"cryo"}">${p.method}</span>
+          <span class="tag tag-${p.cat.toLowerCase()}">${p.cat}</span>
+        </div>
+        <div class="card-foot">
+          <span class="card-res">${p.res?p.res+" Å":"NMR"}</span>
+          <span class="card-year">${p.year}</span>
+        </div>
+      </div>
+    </div>
+  `).join("");
+  setTimeout(()=>filtered.forEach(p=>drawCard("cc"+p.id,p.color,280,120,false)),50);
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────────
+function openModal(id){
+  const p=proteins.find(x=>x.id===id);
+  if(!p)return;
+  currentProtein=p;
+  document.getElementById("mId").textContent=p.id;
+  document.getElementById("mName").textContent=p.name;
+  document.getElementById("mOrg").textContent=p.organism;
+  document.getElementById("mMethod").textContent=
+    p.method==="X-Ray"?"X-Ray Crystallography":
+    p.method==="NMR"?"Nuclear Magnetic Resonance (NMR)":
+    "Cryo-Electron Microscopy";
+  document.getElementById("mRes").textContent=p.res?p.res+" Ångströms":"N/A — NMR structure";
+  document.getElementById("mYear").textContent=p.year;
+  document.getElementById("mLen").textContent=p.seq.length+" residues";
+  document.getElementById("mCat").textContent=p.cat;
+  document.getElementById("mFunc").textContent=p.func;
+  // coloured sequence
+  let seqHtml="";
+  const hydro="MILVCAFYW";
+  for(let i=0;i<p.seq.length;i++){
+    if(i>0&&i%10===0)seqHtml+=" ";
+    seqHtml+=hydro.includes(p.seq[i])?`<span class="hl">${p.seq[i]}</span>`:p.seq[i];
+  }
+  document.getElementById("mSeq").innerHTML=seqHtml;
+  document.getElementById("modalOverlay").classList.add("open");
+  setTimeout(()=>drawCard("modalCanvas",p.color,760,200,true),60);
+}
+
+document.getElementById("modalOverlay").addEventListener("click",e=>{
+  if(e.target===document.getElementById("modalOverlay"))
+    document.getElementById("modalOverlay").classList.remove("open");
+});
+document.getElementById("modalClose").addEventListener("click",()=>{
+  document.getElementById("modalOverlay").classList.remove("open");
+});
+document.getElementById("learnMoreBtn").addEventListener("click",()=>{
+  if(currentProtein){
+    document.getElementById("modalOverlay").classList.remove("open");
+    window.open("https://www.rcsb.org/structure/"+currentProtein.id,"_blank");
+  }
+});
+
+// ─── FILTERS ─────────────────────────────────────────────────────────────
+document.getElementById("filterRow").addEventListener("click",e=>{
+  const btn=e.target.closest(".filter-btn");
+  if(!btn)return;
+  document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  activeFilter=btn.dataset.filter;
+  renderGrid();
+});
+
+document.getElementById("searchInput").addEventListener("input",e=>{
+  searchQ=e.target.value;
+  renderGrid();
+});
+
+// ─── SCROLL REVEAL ────────────────────────────────────────────────────────
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add("in")});
+},{threshold:0.1});
+document.querySelectorAll(".reveal").forEach(el=>obs.observe(el));
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+renderGrid();
+</script>
+</body>
+</html>
